@@ -1,36 +1,15 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Camera, ImagePlus, ArrowLeft, Home as HomeIcon, BookOpen, Settings2,
-  Sparkles, ScanLine, RotateCcw, CheckCircle2, AlertCircle, XCircle,
-  Upload, RefreshCw, ShieldCheck, Info, ChevronRight, PawPrint, SwitchCamera
+  Camera, ImagePlus, ArrowLeft, Home as HomeIcon, BookOpen,
+  Sparkles, ScanLine, CheckCircle2, AlertCircle, XCircle,
+  RefreshCw, ShieldCheck, ChevronRight, PawPrint, SwitchCamera
 } from 'lucide-react';
 import RobotBuddy from './RobotBuddy.jsx';
-import ModelSettings from './ModelSettings.jsx';
-import { ANIMALS, analyzePredictions, formatPercent, modelBaseUrl } from './animalUtils.js';
+import { ANIMALS, analyzePredictions, formatPercent } from './animalUtils.js';
 
-const DEFAULT_MODEL_URL = 'https://teachablemachine.withgoogle.com/models/vml-bOzro/';
-const ENV_MODEL_URL = modelBaseUrl(import.meta.env.VITE_TM_MODEL_URL || DEFAULT_MODEL_URL);
-const ENV_THRESHOLD = Number(import.meta.env.VITE_CONFIDENCE_THRESHOLD || 0.7);
+const LOCAL_MODEL_BASE = '/model/';
+const DEFAULT_THRESHOLD = Number(import.meta.env.VITE_CONFIDENCE_THRESHOLD || 0.7);
 const MAX_FILE_SIZE = 12 * 1024 * 1024;
-
-function getInitialModelUrl() {
-  try {
-    const saved = window.localStorage.getItem('ai-buddy-model-url');
-    return saved ? modelBaseUrl(saved) : ENV_MODEL_URL;
-  } catch {
-    return ENV_MODEL_URL;
-  }
-}
-
-function getInitialThreshold() {
-  try {
-    const saved = window.localStorage.getItem('ai-buddy-threshold');
-    const parsed = saved ? Number(saved) : ENV_THRESHOLD;
-    return Number.isFinite(parsed) && parsed > 0 && parsed < 1 ? parsed : 0.7;
-  } catch {
-    return ENV_THRESHOLD;
-  }
-}
 
 function readFileAsDataUrl(file) {
   return new Promise((resolve, reject) => {
@@ -41,7 +20,7 @@ function readFileAsDataUrl(file) {
   });
 }
 
-function Header({ onSettings, modelStatus, onHome }) {
+function Header({ modelStatus, onHome }) {
   return (
     <header className="app-header">
       <button className="brand" onClick={onHome} aria-label="Về trang chủ">
@@ -50,9 +29,8 @@ function Header({ onSettings, modelStatus, onHome }) {
       </button>
       <div className={`top-status status-${modelStatus}`}>
         <i />
-        <span>{modelStatus === 'ready' ? 'AI sẵn sàng' : modelStatus === 'loading' ? 'Đang tải AI' : 'Chưa kết nối AI'}</span>
+        <span>{modelStatus === 'ready' ? 'AI sẵn sàng' : modelStatus === 'loading' ? 'Đang tải AI' : 'Lỗi tải AI'}</span>
       </div>
-      <button className="header-settings" onClick={onSettings} aria-label="Cài đặt mô hình AI"><Settings2 size={20} /></button>
     </header>
   );
 }
@@ -69,7 +47,7 @@ function AnimalChips() {
   );
 }
 
-function HomeView({ onCamera, onUpload, onLibrary, modelStatus, onSettings }) {
+function HomeView({ onCamera, onUpload, onLibrary, modelStatus }) {
   return (
     <main className="home-view">
       <section className="hero-card">
@@ -77,22 +55,11 @@ function HomeView({ onCamera, onUpload, onLibrary, modelStatus, onSettings }) {
           <div className="eyebrow"><Sparkles size={15} /> CÙNG AI KHÁM PHÁ</div>
           <h1>Máy phân loại<br /><span>động vật</span></h1>
           <p>Xin chào! Hãy đưa hình ảnh cho AI Buddy. Chúng mình cùng xem máy nhận diện con vật nhé!</p>
-          <div className="hero-ready"><span className={`ready-dot ${modelStatus}`} />{modelStatus === 'ready' ? 'AI Buddy đã sẵn sàng!' : modelStatus === 'loading' ? 'AI Buddy đang chuẩn bị...' : 'AI Buddy đang chờ mô hình AI'}</div>
+          <div className="hero-ready"><span className={`ready-dot ${modelStatus}`} />{modelStatus === 'ready' ? 'AI Buddy đã sẵn sàng!' : modelStatus === 'loading' ? 'AI Buddy đang chuẩn bị...' : 'Không tải được mô hình AI'}</div>
         </div>
         <div className="hero-mascot"><div className="mascot-glow" /><RobotBuddy mood="happy" /><span className="mascot-spark spark-one">✦</span><span className="mascot-spark spark-two">✧</span><span className="mascot-note">Xin chào!</span></div>
         <div className="hero-cloud cloud-one" /><div className="hero-cloud cloud-two" />
       </section>
-
-      {modelStatus !== 'ready' && (
-        <section className={`connection-card connection-${modelStatus}`}>
-          <div className="connection-icon"><Info size={20} /></div>
-          <div className="connection-text">
-            <strong>{modelStatus === 'loading' ? 'Đang kết nối mô hình AI' : modelStatus === 'error' ? 'Chưa tải được mô hình AI' : 'Cần kết nối mô hình AI'}</strong>
-            <span>{modelStatus === 'loading' ? 'Mô hình đang được tải. Em có thể chọn ảnh trước.' : 'Giáo viên cần kết nối mô hình đã huấn luyện để ứng dụng nhận diện thật.'}</span>
-          </div>
-          <button onClick={onSettings}>Cài đặt</button>
-        </section>
-      )}
 
       <section className="action-section">
         <div className="section-heading"><span className="heading-icon"><ScanLine size={19} /></span><div><h2>Bắt đầu quét ảnh</h2><p>Chọn một cách đưa ảnh cho AI Buddy</p></div></div>
@@ -220,7 +187,7 @@ function CameraView({ onBack, onCapture, onUpload }) {
   );
 }
 
-function ResultView({ imageSrc, imageLabel, modelStatus, predictionStatus, result, onHome, onNewScan, onSettings, onVerify }) {
+function ResultView({ imageSrc, imageLabel, predictionStatus, result, onHome, onNewScan, onVerify }) {
   const animal = result?.animal;
   const isSuccess = result?.status === 'success';
   const isUnknown = result?.status === 'unknown';
@@ -240,8 +207,6 @@ function ResultView({ imageSrc, imageLabel, modelStatus, predictionStatus, resul
           <div className="prediction-message"><div className="big-spinner" /><strong>AI Buddy đang quan sát...</strong><span>Mình đang tìm hiểu hình ảnh này.</span></div>
         ) : predictionStatus === 'error' ? (
           <div className="prediction-message prediction-error"><AlertCircle size={38} /><strong>Chưa phân tích được ảnh</strong><span>{result?.message || 'Em hãy thử chọn ảnh khác nhé!'}</span></div>
-        ) : modelStatus !== 'ready' && result?.status === 'not-configured' ? (
-          <div className="prediction-message prediction-error"><Info size={38} /><strong>AI Buddy chưa được kết nối</strong><span>Giáo viên cần kết nối mô hình đã huấn luyện để máy nhận diện hình ảnh thật.</span><button className="button button-primary" onClick={onSettings}>Kết nối mô hình AI</button></div>
         ) : isSuccess ? (
           <div className="prediction-message">
             <div className={`animal-result-icon animal-${animal.color}`}>{animal.emoji}</div>
@@ -318,13 +283,9 @@ function LibraryView({ onBack }) {
 
 export default function App() {
   const [view, setView] = useState('home');
-  const [modelUrl, setModelUrl] = useState(getInitialModelUrl);
-  const [threshold, setThreshold] = useState(getInitialThreshold);
   const [model, setModel] = useState(null);
-  const [modelRevision, setModelRevision] = useState(0);
-  const [modelStatus, setModelStatus] = useState(modelUrl ? 'loading' : 'not-configured');
+  const [modelStatus, setModelStatus] = useState('loading');
   const [modelError, setModelError] = useState('');
-  const [settingsOpen, setSettingsOpen] = useState(false);
   const [imageSrc, setImageSrc] = useState('');
   const [imageLabel, setImageLabel] = useState('Ảnh đã chọn');
   const [predictionStatus, setPredictionStatus] = useState('idle');
@@ -335,41 +296,34 @@ export default function App() {
 
   useEffect(() => {
     let cancelled = false;
-    let loadedModel = null;
     async function loadModel() {
       setModel(null);
       setModelError('');
-      if (!modelUrl) {
-        setModelStatus('not-configured');
-        return;
-      }
       setModelStatus('loading');
       try {
         const tmImage = await import('@teachablemachine/image');
-        const base = modelBaseUrl(modelUrl);
-        loadedModel = await tmImage.load(`${base}model.json`, `${base}metadata.json`);
+        const loadedModel = await tmImage.load(`${LOCAL_MODEL_BASE}model.json`, `${LOCAL_MODEL_BASE}metadata.json`);
         if (cancelled) return;
         setModel(loadedModel);
         setModelStatus('ready');
       } catch (error) {
         if (cancelled) return;
         console.error('Model loading error:', error);
-        setModelError('Không tải được mô hình. Hãy kiểm tra URL, model.json và metadata.json.');
+        setModelError('Không tải được mô hình AI tích hợp.');
         setModelStatus('error');
       }
     }
     loadModel();
     return () => { cancelled = true; };
-  }, [modelUrl, modelRevision]);
+  }, []);
 
   useEffect(() => {
     if (view !== 'result' || !imageSrc) return undefined;
     const runId = ++predictionRunRef.current;
     let cancelled = false;
     if (!model) {
-      const status = modelStatus === 'loading' ? 'loading' : 'done';
-      setPredictionStatus(status);
-      if (status === 'done') setResult({ status: 'not-configured', message: modelError || 'Giáo viên cần kết nối mô hình AI trước khi nhận diện.' });
+      setPredictionStatus(modelStatus === 'loading' ? 'loading' : 'error');
+      if (modelStatus !== 'loading') setResult({ status: 'error', message: modelError || 'Chưa tải được mô hình AI.' });
       return undefined;
     }
     setPredictionStatus('loading');
@@ -379,7 +333,7 @@ export default function App() {
       try {
         const predictions = await model.predict(image);
         if (cancelled || runId !== predictionRunRef.current) return;
-        setResult(analyzePredictions(predictions, threshold));
+        setResult(analyzePredictions(predictions, DEFAULT_THRESHOLD));
         setPredictionStatus('done');
       } catch (error) {
         console.error('Prediction error:', error);
@@ -397,7 +351,7 @@ export default function App() {
     };
     image.src = imageSrc;
     return () => { cancelled = true; };
-  }, [view, imageSrc, model, modelStatus, modelError, threshold]);
+  }, [view, imageSrc, model, modelStatus, modelError]);
 
   async function handleUpload(event) {
     const file = event.target.files?.[0];
@@ -437,18 +391,6 @@ export default function App() {
     uploadRef.current?.click();
   }
 
-  function saveModelSettings({ url, threshold: nextThreshold }) {
-    setModelUrl(url);
-    setModelRevision((revision) => revision + 1);
-    setThreshold(nextThreshold);
-    try {
-      window.localStorage.setItem('ai-buddy-model-url', url);
-      window.localStorage.setItem('ai-buddy-threshold', String(nextThreshold));
-    } catch (error) {
-      console.warn('Không thể lưu cài đặt vào trình duyệt:', error);
-    }
-  }
-
   function resetHome() {
     setView('home');
     setImageSrc('');
@@ -459,17 +401,16 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <Header onSettings={() => setSettingsOpen(true)} modelStatus={modelStatus} onHome={resetHome} />
+      <Header modelStatus={modelStatus} onHome={resetHome} />
       <div className="page-wrap">
         {uploadError && <div className="global-error"><AlertCircle size={17} />{uploadError}<button onClick={() => setUploadError('')} aria-label="Đóng thông báo"><XCircle size={16} /></button></div>}
-        {view === 'home' && <HomeView onCamera={() => setView('camera')} onUpload={openUpload} onLibrary={() => setView('library')} modelStatus={modelStatus} onSettings={() => setSettingsOpen(true)} />}
+        {view === 'home' && <HomeView onCamera={() => setView('camera')} onUpload={openUpload} onLibrary={() => setView('library')} modelStatus={modelStatus} />}
         {view === 'camera' && <CameraView onBack={resetHome} onCapture={handleCapture} onUpload={openUpload} />}
-        {view === 'result' && <ResultView imageSrc={imageSrc} imageLabel={imageLabel} modelStatus={modelStatus} predictionStatus={predictionStatus} result={result} onHome={resetHome} onNewScan={() => { setView('home'); setImageSrc(''); setResult(null); }} onSettings={() => setSettingsOpen(true)} onVerify={(value) => setResult((current) => ({ ...current, verified: value ? 'yes' : 'no' }))} />}
+        {view === 'result' && <ResultView imageSrc={imageSrc} imageLabel={imageLabel} predictionStatus={predictionStatus} result={result} onHome={resetHome} onNewScan={() => { setView('home'); setImageSrc(''); setResult(null); }} onVerify={(value) => setResult((current) => ({ ...current, verified: value ? 'yes' : 'no' }))} />}
         {view === 'library' && <LibraryView onBack={resetHome} />}
       </div>
       <footer className="app-footer"><span>🤖 AI Buddy</span><span>Quan sát kỹ – Kiểm tra kết quả – Học vui mỗi ngày</span></footer>
       <input ref={uploadRef} className="file-input-hidden" type="file" accept="image/jpeg,image/png,image/webp,image/*" onChange={handleUpload} />
-      {settingsOpen && <ModelSettings currentUrl={modelUrl} defaultUrl={ENV_MODEL_URL} threshold={threshold} modelStatus={modelStatus} onClose={() => setSettingsOpen(false)} onSave={saveModelSettings} />}
     </div>
   );
 }
