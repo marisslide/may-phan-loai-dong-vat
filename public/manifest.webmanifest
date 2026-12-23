@@ -1,0 +1,10 @@
+{
+  "name": "Máy phân loại động vật – AI Buddy",
+  "short_name": "AI Buddy",
+  "description": "Học cách máy AI phân loại chó, mèo, gà và vịt.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fffaf0",
+  "theme_color": "#8fd3f4",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
