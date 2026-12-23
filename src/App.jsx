@@ -8,7 +8,7 @@ import RobotBuddy from './RobotBuddy.jsx';
 import { ANIMALS, analyzePredictions, formatPercent } from './animalUtils.js';
 
 const LOCAL_MODEL_BASE = '/model/';
-const DEFAULT_THRESHOLD = Number(import.meta.env.VITE_CONFIDENCE_THRESHOLD || 0.7);
+const DEFAULT_THRESHOLD = Number(import.meta.env.VITE_CONFIDENCE_THRESHOLD || 0.55);
 const MAX_FILE_SIZE = 12 * 1024 * 1024;
 
 function readFileAsDataUrl(file) {
@@ -218,8 +218,7 @@ function ResultView({ imageSrc, imageLabel, predictionStatus, result, onHome, on
         ) : (
           <div className="prediction-message prediction-error">
             <RobotBuddy mood={isUnknown ? 'surprised' : 'thinking'} compact />
-            <strong>{isUnknown ? 'AI Buddy chưa nhận ra!' : 'AI Buddy chưa thật chắc chắn!'}</strong>
-            <span>{result?.message || 'Em hãy thử một hình ảnh khác nhé!'}</span>
+            <p className="uncertain-message">{result?.message || 'AI Buddy chưa đủ chắc chắn. Em hãy thử ảnh rõ hơn nhé!'}</p>
           </div>
         )}
 
