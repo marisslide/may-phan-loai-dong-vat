@@ -8,14 +8,15 @@ import RobotBuddy from './RobotBuddy.jsx';
 import ModelSettings from './ModelSettings.jsx';
 import { ANIMALS, analyzePredictions, formatPercent, modelBaseUrl } from './animalUtils.js';
 
-const ENV_MODEL_URL = modelBaseUrl(import.meta.env.VITE_TM_MODEL_URL || '');
+const DEFAULT_MODEL_URL = 'https://teachablemachine.withgoogle.com/models/vml-bOzro/';
+const ENV_MODEL_URL = modelBaseUrl(import.meta.env.VITE_TM_MODEL_URL || DEFAULT_MODEL_URL);
 const ENV_THRESHOLD = Number(import.meta.env.VITE_CONFIDENCE_THRESHOLD || 0.7);
 const MAX_FILE_SIZE = 12 * 1024 * 1024;
 
 function getInitialModelUrl() {
   try {
     const saved = window.localStorage.getItem('ai-buddy-model-url');
-    return saved !== null ? modelBaseUrl(saved) : ENV_MODEL_URL;
+    return saved ? modelBaseUrl(saved) : ENV_MODEL_URL;
   } catch {
     return ENV_MODEL_URL;
   }
